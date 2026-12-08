@@ -11,7 +11,29 @@ The goal is to compare three kinds of search on the same question, side by side:
 
 - [x] Create the index (`create_index.py`)
 - [x] Load the games (`load_games.py`, Bulk API, about 30 seconds for 4,187 games)
-- [ ] Keyword vs semantic vs hybrid comparison, with genre, year and score filters
+- [x] Keyword vs semantic vs hybrid comparison, with genre, year and score filters (`compare.py`)
+
+## Example
+
+```
+> python compare.py "relaxing game about farming with friends"
+   Keyword                          Semantic                         Hybrid (RRF)
+ 1 Ooblets (2023, 62)               Fae Farm (2023, 75)              Ooblets (2023, 62)
+ 2 Pure Farming 2018 (2018, 69)     Ooblets (2023, 62)               Gleaner Heights (2018, 65)
+ 3 Gleaner Heights (2018, 65)       Pixel Galaxy (2015, 68)          Pure Farming 2018 (2018, 69)
+ 4 Wingspan (2020, 84)              Gleaner Heights (2018, 65)       Fae Farm (2023, 75)
+ 5 Farming Simulator 15 (2014, 64)  Forager (2019, 78)               It Takes Two Friend's Pass (2021, 89)
+```
+
+Filters apply to all three methods:
+
+```
+python compare.py "scary game in space" --genre Indie --min-year 2015 --min-score 80
+```
+
+`--genre` can be repeated (all listed genres are required); `--max-year` and `--size` are also available.
+
+The keyword query weights name matches 3x, but only when most of the search's words match the name (`minimum_should_match: "2<75%"`). Without that rule, filler words in titles caused noise: *A Story About My Uncle* ranked for "about", *Alone With You* for "with". Typo tolerance applies to names only, so "stardew valey" still finds Stardew Valley.
 
 ## How it works
 
@@ -45,6 +67,11 @@ The goal is to compare three kinds of search on the same question, side by side:
    python create_index.py
    python load_games.py
    ```
+5. Search:
+   ```
+   python compare.py "relaxing game about farming with friends"
+   ```
+   `python test_compare.py` runs an offline check of the filter builder.
 
 ## Data
 
