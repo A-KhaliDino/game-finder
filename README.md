@@ -10,7 +10,7 @@ The goal is to compare three kinds of search on the same question, side by side:
 ## Status
 
 - [x] Create the index (`create_index.py`)
-- [ ] Load the games
+- [x] Load the games (`load_games.py`, Bulk API, about 30 seconds for 4,187 games)
 - [ ] Keyword vs semantic vs hybrid comparison, with genre, year and score filters
 
 ## How it works
@@ -40,9 +40,10 @@ The goal is to compare three kinds of search on the same question, side by side:
    pip install -r requirements.txt
    ```
 3. Copy `.env.example` to `.env` and fill in your Elasticsearch URL and API key. `.env` is git-ignored; never commit it.
-4. Create the index:
+4. Create the index, then load the games:
    ```
    python create_index.py
+   python load_games.py
    ```
 
 ## Data
