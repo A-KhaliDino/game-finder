@@ -12,6 +12,7 @@ The goal is to compare three kinds of search on the same question, side by side:
 - [x] Create the index (`create_index.py`)
 - [x] Load the games (`load_games.py`, Bulk API, about 30 seconds for 4,187 games)
 - [x] Keyword vs semantic vs hybrid comparison, with genre, year and score filters (`compare.py`)
+- [x] Ask questions from Claude Code through Elastic's MCP server (see below)
 
 ## Example
 
@@ -72,6 +73,47 @@ The keyword query weights name matches 3x, but only when most of the search's wo
    python compare.py "relaxing game about farming with friends"
    ```
    `python test_compare.py` runs an offline check of the filter builder.
+
+## Use it from Claude Code (MCP)
+
+Elastic's Agent Builder runs an MCP server in Kibana, so Claude Code can search the games index by itself and answer questions in plain English.
+
+1. **Create a read-only API key.** In Kibana Dev Tools, run:
+   ```
+   POST /_security/api_key
+   {
+     "name": "game-finder-mcp",
+     "expiration": "30d",
+     "role_descriptors": {
+       "game-finder-mcp": {
+         "cluster": ["monitor_inference"],
+         "indices": [
+           { "names": ["games", "games-v1"], "privileges": ["read", "view_index_metadata"] }
+         ],
+         "applications": [
+           {
+             "application": "kibana-.kibana",
+             "privileges": ["feature_agentBuilder.read", "feature_actions.read"],
+             "resources": ["space:default"]
+           }
+         ]
+       }
+     }
+   }
+   ```
+   The key can only read the games data. `monitor_inference` lets semantic searches use the Jina model. Copy the `encoded` value from the response.
+2. **Copy the MCP server URL** in Kibana: Agent Builder → Tools → Manage MCP → Copy MCP Server URL. It ends in `/api/agent_builder/mcp`.
+3. **Add the server to Claude Code** from this folder:
+   ```
+   claude mcp add --transport http elastic-games <MCP_SERVER_URL> --header "Authorization: ApiKey <ENCODED_KEY>"
+   ```
+   This uses Claude Code's default local scope: the connection is private to you and is stored in your Claude Code settings, not in this repo. **Don't add `--scope project`**: that writes the key into a `.mcp.json` file in the repo. If Claude Code says the server already exists, run `claude mcp remove elastic-games -s local` first.
+4. **Start a new Claude Code session** in this folder, run `/mcp` to check that `elastic-games` is connected, and ask, for example:
+   > Using elastic-games, find co-op farming games with a Metacritic score above 75 released after 2020.
+
+   Claude Code shows each tool call and the query it sends. In testing it found Core Keeper (2024, 85) as the one clear match and said the index has no co-op field, so co-op can only be judged from the descriptions.
+
+**403 Forbidden?** The key is missing `feature_agentBuilder.read`, or its `space:default` does not match the Kibana space in the MCP URL.
 
 ## Data
 
